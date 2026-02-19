@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Менеджер задач</title>
+</head>
+<body>
+    <h1>Список задач</h1>
+    <input id="taskInput" type="text" placeholder="Новая задача">
+    <button onclick="addTask()">Добавить</button>
+    <div id="taskList"></div>
+
+    <script>
+        // адрес, на который будем стучаться (сервер)
+        const API_URL = 'http://127.0.0.1:5000/tasks';
+
+        // загрузить все задачи с сервера и отрисовать
+        async function loadTasks() {
+            const response = await fetch(API_URL);
+            const tasks = await response.json();
+            const container = document.getElementById('taskList');
+            container.innerHTML = ''; // очистить
+            tasks.forEach(task => {
+                // создаём контейнер для одной задачи
+                const div = document.createElement('div');
+                // текст задачи (если выполнено — перечёркнутый)
+                const span = document.createElement('span');
+                span.textContent = task.title;
+                if (task.completed) {
+                    span.style.textDecoration = 'line-through';
+                }
+                // чекбокс (выполнено/не выполнено)
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = task.completed;
+                checkbox.onchange = () => toggleTask(task.id, checkbox.checked);
+                // кнопка удалить
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Удалить';
+                deleteBtn.onclick = () => deleteTask(task.id);
+                // собираем всё вместе
+                div.appendChild(span);
+                div.appendChild(checkbox);
+                div.appendChild(deleteBtn);
+                container.appendChild(div);
+            });
+        }
+
+        // добавить новую задачу
+        async function addTask() {
+            const input = document.getElementById('taskInput');
+            const title = input.value.trim();
+            if (title === '') return;
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title: title})
+            });
+            input.value = '';
+            loadTasks(); // перерисовать список
+        }
+
+        // изменить состояние задачи (выполнена/нет)
+        async function toggleTask(id, completed) {
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({completed: completed})
+            });
+            loadTasks(); // перерисовать
+        }
+
+        // удалить задачу
+        async function deleteTask(id) {
+            await fetch(`${API_URL}/${id}`, {method: 'DELETE'});
+            loadTasks();
+        }
+
+        // при загрузке страницы сразу показываем задачи
+        window.onload = loadTasks;
+    </script>
+</body>
+</html>
